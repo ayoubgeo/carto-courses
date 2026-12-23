@@ -101,6 +101,23 @@
         .hero-section .hero-label{animation:slideUp .5s .05s cubic-bezier(.22,1,.36,1) both;opacity:0;transform:translateY(20px)}
         .hero-section .hero-title{animation:slideUp .6s .15s cubic-bezier(.22,1,.36,1) both;opacity:0;transform:translateY(20px)}
         .hero-section .hero-desc {animation:slideUp .6s .25s cubic-bezier(.22,1,.36,1) both;opacity:0;transform:translateY(20px)}
+        .join-row { margin-top:2rem; display:flex; gap:1rem; justify-content:center; align-items:center; flex-wrap:wrap; }
+        .join-btn { font:inherit; font-weight:700; color:#04251b; background:var(--accent-green); border:0; border-radius:100px; padding:.8rem 1.8rem; cursor:pointer; text-decoration:none; display:inline-block; }
+        .join-btn:hover { background:#34d399; } .join-btn:disabled { opacity:.5; cursor:default; }
+        .join-link { color:var(--text-primary); background:none; border:0; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+        #join { margin:auto; width:min(520px,94vw); max-height:94vh; overflow:auto; background:var(--bg-card); color:var(--text-primary); border:1px solid rgba(255,255,255,.14); border-radius:20px; padding:1.6rem; }
+        #join::backdrop { background:rgba(3,6,16,.8); }
+        #join .join-top { display:flex; justify-content:space-between; margin-bottom:1rem; }
+        #join h2 { font-size:1.5rem; margin-bottom:.4rem; } #join p { color:#b6c2d4; line-height:1.6; }
+        #join label { display:block; margin-top:1rem; font-weight:500; }
+        #join input:not([type=checkbox]) { display:block; width:100%; margin-top:.35rem; padding:.7rem .8rem; font:inherit; color:var(--text-primary); background:var(--bg-deep); border:1px solid #475569; border-radius:10px; }
+        #join small { color:#b6c2d4; display:block; margin-top:.3rem; }
+        #join .join-check { display:flex; gap:.7rem; align-items:center; padding:.9rem; border:1px solid #475569; border-radius:10px; cursor:pointer; }
+        #join .join-check input { width:20px; height:20px; accent-color:var(--accent-green); flex:none; }
+        #join [role=alert] { color:#fca5a5; margin:1rem 0; } #join a { color:#34d399; }
+        #join code { display:block; font-family:'JetBrains Mono',monospace; padding:1rem; margin:1rem 0; background:var(--bg-deep); border-radius:10px; overflow-wrap:anywhere; user-select:all; }
+        #join .join-btn { width:100%; text-align:center; color:#04251b; } #join [hidden] { display:none; }
+        .join-btn:focus-visible, .join-link:focus-visible, #join :focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
     </style>
 </head>
 <body>
@@ -123,6 +140,7 @@
             <div class="hero-label">// learn . build . ship</div>
             <h1 class="hero-title">Free GeoAI &<br>Vibe Coding Courses</h1>
             <p class="hero-desc">Hands-on courses combining AI, geospatial science, and modern development. Built by a researcher, designed for builders.</p>
+            <div class="join-row"><button type="button" class="join-btn" id="openJoin">Create your account</button><a class="join-link" href="/martil-geoai/">Sign in</a></div>
         </div>
 
         <div class="courses-grid">
@@ -2495,7 +2513,7 @@
             <a href="https://carto.ma/martil-geoai/" class="course-card randomforest animate-in">
                 <div class="card-visual"><div class="card-visual-bg"></div><div class="card-decoration"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="code-line"><span class="comment">// martil-water-mapping</span></div><div class="code-line"><span class="keyword">var</span> forest = ee.Classifier</div><div class="code-line">  .<span class="func">smileRandomForest</span>(<span class="string">50</span>)</div><div class="code-line">Map.<span class="func">addLayer</span>(water, vis, <span class="string">'Martil'</span>)</div></div></div>
                 <div class="card-body">
-                    <div class="card-tags"><span class="card-tag">Google Earth Engine</span><span class="card-tag">Random Forest</span><span class="card-tag">English / Arabic</span></div>
+                    <div class="card-tags"><span class="card-tag">Google Earth Engine</span><span class="card-tag">Random Forest</span><span class="card-tag">English / Arabic</span><span class="card-tag">Master's students only</span></div>
                     <h2 class="card-title">Mapping Water in Martil with GeoAI</h2>
                     <p class="card-desc">Map the river and coast of Martil, Morocco, with Sentinel-2 in Google Earth Engine. Compare an NDWI threshold with a Random Forest, check both against test data, and export your map. Eight interactive lessons in English and Arabic.</p>
                     <div class="card-meta">
@@ -2519,5 +2537,84 @@
             <p class="footer-sub">Ph.D. in Geography | Postdoctoral Researcher at UM6P-CUS</p>
         </div>
     </div>
+    <dialog id="join" aria-labelledby="joinTitle"></dialog>
+    <script>
+    // Course sign-up. Accounts are kept by the Martil course server (martil-geoai/api.php).
+    (() => {
+        const box = document.getElementById('join')
+        let ar = false, busy = false
+        try { ar = localStorage.lang === 'ar' } catch {}
+        const t = (en, arabic) => ar ? arabic : en
+        const errors = {
+            taken: ['Username taken. Choose another.', 'اسم المستخدم غير متاح. اختر اسمًا آخر.'],
+            format: ['Check the username and password. The password must be 12 to 72 bytes.', 'تحقّق من اسم المستخدم وكلمة المرور. طول كلمة المرور من 12 إلى 72 بايت.'],
+            full: ['Enter your name.', 'أدخل اسمك.'],
+            email: ['Check your email address.', 'تحقّق من بريدك الإلكتروني.'],
+            phone: ['Check your phone number, or leave it empty.', 'تحقّق من رقم هاتفك أو اترك الخانة فارغة.'],
+            uid: ['Check your university ID. Use 4 to 20 letters and digits, as on your student card.', 'تحقّق من رقمك الجامعي. اكتب من 4 إلى 20 حرفًا لاتينيًا ورقمًا كما في بطاقة الطالب.'],
+            rate: ['Too many attempts. Try again in 15 minutes.', 'محاولات كثيرة. أعد المحاولة بعد 15 دقيقة.']
+        }
+        const top = () => `<div class="join-top"><button type="button" class="join-link" id="joinLang">${t('العربية', 'English')}</button><button type="button" class="join-link" id="joinClose">${t('Close', 'إغلاق')}</button></div>`
+        const wire = redraw => {
+            box.dir = ar ? 'rtl' : 'ltr'; box.lang = ar ? 'ar' : 'en'
+            box.querySelector('#joinClose').onclick = () => box.close()
+            box.querySelector('#joinLang').onclick = () => { ar = !ar; try { localStorage.lang = ar ? 'ar' : 'en' } catch {} redraw() }
+        }
+        function form(old = {}) {
+            box.innerHTML = top() + `<h2 id="joinTitle">${t('Create your account', 'أنشئ حسابك')}</h2>
+                <form>
+                <label>${t('Full name', 'الاسم الكامل')}<input name="full" required minlength="2" maxlength="100" autocomplete="name" dir="auto"></label>
+                <label>${t('Email', 'البريد الإلكتروني')}<input name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr"></label>
+                <label>${t('Phone number (optional)', 'رقم الهاتف (اختياري)')}<input name="phone" type="tel" maxlength="25" autocomplete="tel" dir="ltr"></label>
+                <label class="join-check"><input type="checkbox" name="master"><span>${t("I am a master's student", 'أنا طالب في الماستر')}</span></label>
+                <div id="uidBox" hidden><label>${t('University ID', 'الرقم الجامعي')}<input name="uid" maxlength="30" autocomplete="off" dir="ltr"></label><small>${t("It opens the courses reserved for master's students.", 'يفتح لك الدورات المخصّصة لطلاب الماستر.')}</small></div>
+                <label>${t('Username', 'اسم المستخدم')}<input name="name" required pattern="[A-Za-z0-9_.\\-]{3,32}" autocomplete="username" autocapitalize="none" dir="ltr"></label><small>${t('3 to 32 Latin letters, numbers, dots, _ or -', 'من 3 إلى 32 حرفًا لاتينيًا أو رقمًا أو نقطة أو _ أو -')}</small>
+                <label>${t('Password', 'كلمة المرور')}<input name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password" dir="ltr"></label><small>${t('At least 12 characters. Do not use your Google or university password.', '12 حرفًا على الأقل. لا تستخدم كلمة مرور Google أو الجامعة.')}</small>
+                <p role="alert"></p>
+                <button class="join-btn">${t('Create account', 'إنشاء الحساب')}</button></form>
+                <p style="margin-top:1rem">${t('Already registered?', 'لديك حساب؟')} <a href="/martil-geoai/">${t('Sign in', 'سجّل الدخول')}</a> &nbsp; · &nbsp; <a href="/martil-geoai/sources.html" target="_blank">${t('How your data is used', 'كيف تُستخدم بياناتك')}</a></p>`
+            const f = box.querySelector('form'), el = f.elements
+            for (const k in old) if (k === 'master') el.master.checked = true; else el[k].value = old[k]
+            const sync = () => { box.querySelector('#uidBox').hidden = !el.master.checked; el.uid.required = el.master.checked }
+            el.master.onchange = () => { sync(); if (el.master.checked) el.uid.focus() }
+            sync()
+            wire(() => { if (!busy) form(Object.fromEntries(new FormData(f))) })
+            f.onsubmit = async e => {
+                e.preventDefault()
+                if (busy) return
+                const button = f.querySelector('.join-btn'), say = box.querySelector('[role=alert]')
+                busy = button.disabled = true; say.textContent = ''
+                let v, error
+                try {
+                    const r = await fetch('/martil-geoai/api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Martil': '1' }, body: JSON.stringify({ op: 'register', ...Object.fromEntries(new FormData(f)), master: el.master.checked }) })
+                    v = await r.json()
+                    if (!r.ok) error = v.error
+                } catch { error = 'network' }
+                busy = button.disabled = false
+                if (error) say.textContent = t(...(errors[error] || ['Cannot connect. Try again in a minute.', 'تعذّر الاتصال. أعد المحاولة بعد دقيقة.']))
+                else done(v)
+            }
+        }
+        function done(v) {
+            const next = {
+                ok: t('Your university ID was accepted. The Martil course is open for you.', 'قُبل رقمك الجامعي. دورة مرتيل مفتوحة لك.'),
+                pending: t('Your teacher will check your university ID and then open the Martil course for you. Sign in later to see it.', 'سيتحقّق أستاذك من رقمك الجامعي ثم يفتح لك دورة مرتيل. سجّل الدخول لاحقًا للوصول إليها.'),
+                none: t("The courses in this catalog are open to you, except those marked for master's students.", 'دورات هذه الصفحة مفتوحة لك، ما عدا المخصّصة لطلاب الماستر.')
+            }[v.access]
+            box.innerHTML = top() + `<h2 id="joinTitle">${t('Your account is ready', 'حسابك جاهز')}</h2><p>${next}</p>
+                <p style="margin-top:1rem"><b>${t('Save this recovery code with your username. You need it if you forget your password. It is shown only once.', 'احفظ رمز الاسترداد هذا مع اسم المستخدم. تحتاج إليه إذا نسيت كلمة المرور، ولن يظهر مرة أخرى.')}</b></p><code dir="ltr">${v.code}</code>
+                ${v.access === 'ok' ? `<a class="join-btn" href="/martil-geoai/">${t('I saved it. Open the course', 'حفظت الرمز. افتح الدورة')}</a>` : `<button type="button" class="join-btn" id="joinDone">${t('I saved it', 'حفظت الرمز')}</button>`}`
+            wire(() => done(v))
+            const b = box.querySelector('#joinDone'); if (b) b.onclick = () => box.close()
+        }
+        const open = () => { if (!box.open) { form(); box.showModal() } }
+        document.getElementById('openJoin').onclick = open
+        const fromLink = () => { if (location.hash === '#join') open() }
+        addEventListener('hashchange', fromLink); fromLink()
+        box.addEventListener('close', () => { box.replaceChildren(); if (location.hash === '#join') history.replaceState(null, '', location.pathname + location.search) })
+        // Escape would lose the recovery code, so only the buttons close the dialog once it is shown.
+        box.addEventListener('cancel', e => { if (box.querySelector('code')) e.preventDefault() })
+    })()
+    </script>
 </body>
 </html>
