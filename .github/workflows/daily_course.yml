@@ -1,8 +1,8 @@
 name: Daily GeoAI Course Generator
 
 on:
-  schedule:
-    - cron: '0 7 * * 1,4'
+  # The Monday and Thursday schedule was switched off on 2026-12-23. New courses go online
+  # without review, so run this by hand only and check the course before keeping it.
   workflow_dispatch:       # allows manual trigger from GitHub UI
 
 jobs:
